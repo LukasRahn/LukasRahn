@@ -3,6 +3,7 @@
 //   banner-*.svg           the header: my name in a terminal pane, my projects beside it
 //   stats-*.svg            Manifold in four numbers
 //   card-<project>-*.svg   one card per smaller project (the README links each one)
+//   network-*.svg          SD-WAN and site-to-site VPNs, as a small topology
 //   toolbox-*.svg          what I build with
 //   btn-<name>-*.svg       link buttons (the README wraps each one in a link)
 //
@@ -137,6 +138,7 @@ const ICONS = {
   external: 'M6 3.5h6.5V10M12.5 3.5 3.5 12.5',
   mail: 'M3.5 3.5h9a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM3 4.5l5 4 5-4',
   check: 'M3 8.5 6.5 12 13 4.5',
+  tag: 'M2.75 2.75h4.6l5.9 5.9a1 1 0 0 1 0 1.4l-3.2 3.2a1 1 0 0 1-1.4 0l-5.9-5.9zM5.6 5.6h.01',
 }
 
 function icon(name, x, y, size, color, width = 1.75) {
@@ -180,9 +182,11 @@ function header(t, { x, y, w, name, label, dot, pulse = false, arrow = false }) 
 const STYLE = `<style>
 .caret{animation:blink 1.2s steps(1,end) infinite}
 .pulse{transform-box:fill-box;transform-origin:center;animation:pulse 2.4s ease-out infinite}
+.flow{animation:flow 1.6s linear infinite}
 @keyframes blink{50%{opacity:0}}
+@keyframes flow{to{stroke-dashoffset:-24}}
 @keyframes pulse{0%{transform:scale(1);opacity:.55}70%,100%{transform:scale(2.8);opacity:0}}
-@media (prefers-reduced-motion:reduce){.caret,.pulse{animation:none}.pulse{opacity:0}}
+@media (prefers-reduced-motion:reduce){.caret,.pulse,.flow{animation:none}.pulse{opacity:0}}
 </style>`
 
 function svg(w, h, title, body, { style = false } = {}) {
@@ -320,10 +324,10 @@ function banner(t) {
 // ---------------------------------------------------------------- stats
 
 const STATS = [
-  ['3', 'platforms from one codebase: Windows, macOS and Linux'],
-  ['4,876', 'unit tests passing on the commit that shipped as 0.55.1'],
-  ['384', 'end-to-end tests that drive the real app before a release'],
-  ['0', 'accounts needed. Sync is optional and end-to-end encrypted'],
+  ['3', 'platforms: Windows, macOS, Linux'],
+  ['4,876', 'unit tests passing in 0.55.1'],
+  ['384', 'end-to-end tests on the real app'],
+  ['0', 'accounts needed, sync is optional'],
 ]
 
 function stats(t) {
@@ -355,7 +359,7 @@ const CARDS = [
     lang: 'JavaScript',
     kind: 'Claude Code plugin',
     blurb:
-      'Shows what Claude Code is doing without you watching the terminal: a status-line badge, the window title, and a notification when it is done or needs you.',
+      'Shows what Claude Code is doing, so you don’t have to watch the terminal.',
     preview(t, x, y, w, h) {
       // A notification above the status line it draws.
       const out = []
@@ -379,7 +383,7 @@ const CARDS = [
     lang: 'Python',
     kind: 'command line and library',
     blurb:
-      'An unofficial Python client for Trade Republic: portfolio, live quotes, orders, and an export that imports into Portfolio Performance.',
+      'Unofficial Python client for Trade Republic: portfolio, quotes, orders.',
     preview(t, x, y, w, h) {
       const pts = [0.66, 0.72, 0.58, 0.64, 0.5, 0.56, 0.62, 0.46, 0.4, 0.48, 0.34, 0.38, 0.24, 0.3, 0.18, 0.22, 0.1]
       const top = y + 14
@@ -404,7 +408,7 @@ const CARDS = [
     lang: 'TypeScript',
     kind: 'Windows',
     blurb:
-      'Draws one countdown across several Stream Deck keys, then shuts down, restarts or sleeps the PC. Press any of the keys again to cancel.',
+      'One countdown across several keys, then shutdown, restart or sleep.',
     preview(t, x, y, w, h) {
       const key = 62
       const kgap = 12
@@ -462,6 +466,58 @@ function cards(t) {
   })
 }
 
+// ---------------------------------------------------------------- network
+
+// Two hubs on the left, three branches on the right, and a tunnel from every branch to
+// both hubs. The tunnels flow; nothing in it is a real network.
+const HUBS = ['HQ', 'DC']
+const BRANCHES = ['BRANCH-1', 'BRANCH-2', 'BRANCH-3']
+
+function network(t) {
+  const H = 300
+  const box = { x: INSET, y: INSET, w: W - 2 * INSET, h: H - 2 * INSET }
+  const mid = box.y + HEADER + (box.h - HEADER) / 2
+  const nodeW = 196
+  const nodeH = 54
+  const pitch = nodeH + 22
+  const hubX = 250
+  const branchX = W - 250 - nodeW
+  const column = (names, x, spread) =>
+    names.map((name, i) => ({ name, x, y: mid + (i - (names.length - 1) / 2) * spread - nodeH / 2 }))
+  const hubs = column(HUBS, hubX, pitch * 1.3)
+  const branches = column(BRANCHES, branchX, pitch)
+
+  const out = [header(t, { ...box, name: 'sd-wan', label: 'site-to-site', dot: t.busy, pulse: true })]
+  // Tunnels first, so the nodes sit on top of their ends. Each node's tunnels leave its
+  // edge a little apart from each other instead of from one point.
+  const fan = (count, i, step) => (i - (count - 1) / 2) * step
+  hubs.forEach((h, hi) => {
+    branches.forEach((b, bi) => {
+      const x1 = h.x + nodeW
+      const y1 = h.y + nodeH / 2 + fan(branches.length, bi, 10)
+      const x2 = b.x
+      const y2 = b.y + nodeH / 2 + fan(hubs.length, hi, 12)
+      const cx = (x1 + x2) / 2
+      const d = `M${n(x1)},${n(y1)}C${n(cx)},${n(y1)} ${n(cx)},${n(y2)} ${n(x2)},${n(y2)}`
+      out.push(`<path d="${d}" fill="none" stroke="${t.accent}" stroke-width="8" stroke-linecap="round" opacity=".08"/>`)
+      out.push(`<path class="flow" d="${d}" fill="none" stroke="${t.accent}" stroke-width="2" stroke-dasharray="6 6" stroke-linecap="round"/>`)
+    })
+  })
+  for (const node of [...hubs, ...branches]) {
+    const label = text(node.name, node.x + 40, node.y + nodeH / 2 + 6.5, 18, MONO[600], { spacing: 0.04 })
+    out.push(`<rect x="${n(node.x)}" y="${n(node.y)}" width="${nodeW}" height="${nodeH}" rx="10" fill="${t.chip}" stroke="${t.border}"/>`)
+    out.push(`<circle cx="${n(node.x + 23)}" cy="${n(node.y + nodeH / 2)}" r="5" fill="${t.busy}"/>`)
+    out.push(paint(t.text, label))
+  }
+  return svg(
+    W,
+    H,
+    'Networking: SD-WAN and site-to-site VPNs. A sketch of two hubs and three branches joined by tunnels.',
+    pane(t, box, out),
+    { style: true },
+  )
+}
+
 // ---------------------------------------------------------------- toolbox
 
 const TOOLBOX = [
@@ -497,6 +553,7 @@ function toolbox(t) {
 
 const BUTTONS = [
   { slug: 'download', label: 'Download Manifold', icon: 'download', primary: true },
+  { slug: 'releases', label: 'Releases', icon: 'tag' },
   { slug: 'discord', label: 'Discord', icon: 'chat' },
   { slug: 'linkedin', label: 'LinkedIn', icon: 'external' },
   { slug: 'email', label: 'lukas@rahn.email', icon: 'mail' },
@@ -526,6 +583,7 @@ for (const [theme, t] of Object.entries(THEMES)) {
   files.push([`banner-${theme}.svg`, banner(t)])
   files.push([`stats-${theme}.svg`, stats(t)])
   for (const c of cards(t)) files.push([`card-${c.slug}-${theme}.svg`, c.svg])
+  files.push([`network-${theme}.svg`, network(t)])
   files.push([`toolbox-${theme}.svg`, toolbox(t)])
   for (const b of BUTTONS) files.push([`btn-${b.slug}-${theme}.svg`, button(t, b)])
 }
