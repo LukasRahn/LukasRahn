@@ -38,11 +38,12 @@ for (const [theme, color] of [['dark', '#f0f6fc'], ['light', '#1f2328']]) {
 
 // ---------------------------------------------------------------- objects (48 x 48)
 
-// The canvas is 16 taller than the object: on a narrow screen that keeps the third line of
-// text beside the picture instead of under it.
+// The canvas is 8 taller than the object: on a narrow screen that keeps the third line of
+// text beside the picture. Any taller than 58 and it reaches into the next project, as the
+// profile page sets its text at 14 px.
 
 const object = (name, body) =>
-  save(`${name}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 64" width="48" height="64">\n${body.trim()}\n</svg>`)
+  save(`${name}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 56" width="48" height="56">\n${body.trim()}\n</svg>`)
 
 // A laptop with a sleepy face in its notch.
 object('notchlock', `
