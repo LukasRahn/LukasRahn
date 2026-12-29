@@ -1,8 +1,7 @@
 // Builds every image the profile README uses, each in a dark and a light variant:
 //
 //   banner-*.svg           the header: my name in a terminal pane, my projects beside it
-//   stats-*.svg            Manifold in four numbers
-//   card-<project>-*.svg   one card per smaller project (the README links each one)
+//   card-<project>-*.svg   one card per project (the README links each one)
 //   network-*.svg          SD-WAN and site-to-site VPNs, as a small topology
 //   toolbox-*.svg          what I build with
 //   btn-<name>-*.svg       link buttons (the README wraps each one in a link)
@@ -10,7 +9,7 @@
 // All lettering is converted to outlines, so the images look the same on every machine
 // and need no font at view time. To rebuild after changing text or colors:
 //
-//   npm i --no-save opentype.js @fontsource/cascadia-mono @fontsource/inter
+//   npm i --no-save opentype.js@1 @fontsource/cascadia-mono@5 @fontsource/inter@5
 //   node assets/build-assets.mjs
 //
 // Typefaces: Cascadia Mono and Inter (both SIL Open Font License 1.1).
@@ -55,8 +54,7 @@ const THEMES = {
     accent: '#6cc8bf',
     onAccent: '#0b1417',
     busy: '#56d364',
-    add: '#56d364',
-    del: '#f47067',
+    wait: '#e3b341',
     glow: 0.18,
   },
   light: {
@@ -72,13 +70,12 @@ const THEMES = {
     accent: '#1f7f77',
     onAccent: '#ffffff',
     busy: '#1a7f37',
-    add: '#1a7f37',
-    del: '#cf222e',
+    wait: '#b7791f',
     glow: 0.1,
   },
 }
 
-const LANG = { JavaScript: '#f1e05a', Python: '#3572a5', TypeScript: '#3178c6' }
+const LANG = { JavaScript: '#f1e05a', Python: '#3572a5', Rust: '#dea584', Swift: '#f05138', TypeScript: '#3178c6' }
 
 const n = (v) => Math.round(v * 100) / 100
 
@@ -133,12 +130,11 @@ function wrap(str, maxWidth, size, font) {
 // ---------------------------------------------------------------- icons (16 x 16, stroked)
 
 const ICONS = {
-  download: 'M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10',
-  chat: 'M2.75 4.25a1.5 1.5 0 0 1 1.5-1.5h7.5a1.5 1.5 0 0 1 1.5 1.5v5.5a1.5 1.5 0 0 1-1.5 1.5H7.5l-3 2.25v-2.25h-.25a1.5 1.5 0 0 1-1.5-1.5z',
+  lock: 'M4 7.25h8a1 1 0 0 1 1 1v4.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4.5a1 1 0 0 1 1-1zM5.25 7.25V5a2.75 2.75 0 0 1 5.5 0v2.25',
+  branch: 'M4.5 5.5v5M4.5 5.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM4.5 13.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM11.5 5.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM11.5 5.5c0 3-3.5 2.5-6.5 5',
   external: 'M6 3.5h6.5V10M12.5 3.5 3.5 12.5',
   mail: 'M3.5 3.5h9a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM3 4.5l5 4 5-4',
   check: 'M3 8.5 6.5 12 13 4.5',
-  tag: 'M2.75 2.75h4.6l5.9 5.9a1 1 0 0 1 0 1.4l-3.2 3.2a1 1 0 0 1-1.4 0l-5.9-5.9zM5.6 5.6h.01',
 }
 
 function icon(name, x, y, size, color, width = 1.75) {
@@ -202,17 +198,71 @@ ${body}
 `
 }
 
+// ---------------------------------------------------------------- project sketches
+
+// A countdown spread over four keys, as Streamdeck-Plugin draws it.
+function countdown(t, cx, cy, key) {
+  const gap = key * 0.2
+  const colon = key * 0.3
+  let x = cx - (4 * key + 3 * gap + colon) / 2
+  const y = cy - key / 2
+  const out = []
+  ;['0', '4', '5', '9'].forEach((digit, i) => {
+    out.push(`<rect x="${n(x)}" y="${n(y)}" width="${n(key)}" height="${n(key)}" rx="${n(key * 0.2)}" fill="${t.well}" stroke="${t.border}"/>`)
+    out.push(paint(t.text, text(digit, x + key / 2, cy + key * 0.19, key * 0.54, MONO[600], { anchor: 'middle' })))
+    x += key + gap
+    if (i === 1) {
+      const dx = x - gap / 2 + colon / 2
+      for (const dy of [-key * 0.16, key * 0.16]) out.push(`<circle cx="${n(dx)}" cy="${n(cy + dy)}" r="${n(key * 0.05)}" fill="${t.dim}"/>`)
+      x += colon
+    }
+  })
+  return out
+}
+
+// The top edge of a screen with NotchLock open under the notch, locked.
+function notch(t, x, y, w, h) {
+  const mid = x + w / 2
+  const nw = Math.min(w * 0.72, 200)
+  const nh = h * 0.6
+  const l = mid - nw / 2
+  return [
+    `<path d="M${n(x)},${n(y + h)}V${n(y + 10)}a10,10 0 0 1 10,-10H${n(x + w - 10)}a10,10 0 0 1 10,10V${n(y + h)}" fill="${t.well}" stroke="${t.border}"/>`,
+    `<path d="M${n(l)},${n(y)}h${n(nw)}v${n(nh - 16)}a16,16 0 0 1 -16,16h${n(32 - nw)}a16,16 0 0 1 -16,-16z" fill="#05080a"/>`,
+    icon('lock', l + 18, y + nh / 2 - 11, 22, '#6cc8bf', 2),
+    // Its sleepy face.
+    `<g fill="none" stroke="#e6edf3" stroke-width="2.5" stroke-linecap="round"><path d="M${n(mid + nw / 2 - 58)},${n(y + nh / 2 - 3)}h.01M${n(mid + nw / 2 - 26)},${n(y + nh / 2 - 3)}h.01" stroke-width="5"/><path d="M${n(mid + nw / 2 - 48)},${n(y + nh / 2)}a6,6 0 0 0 12,0"/></g>`,
+  ]
+}
+
+// Worktrees and how the agent in each one is doing, as in Trunkr's sidebar.
+function worktrees(t, x, y, w, row, size, labels = true) {
+  const rows = [
+    ['main', 'done', t.faint],
+    ['fix/login', 'needs you', t.wait],
+    ['feat/search', 'working', t.busy],
+  ]
+  return rows.flatMap(([name, state, color], i) => {
+    const mid = y + i * row + row / 2
+    const out = []
+    if (i === 1) out.push(`<rect x="${n(x)}" y="${n(mid - row / 2 + 2)}" width="${n(w)}" height="${n(row - 4)}" rx="7" fill="${t.chip}" stroke="${t.border}"/>`)
+    out.push(icon('branch', x + 9, mid - 8, 16, t.dim, 1.5))
+    out.push(paint(t.text, text(name, x + 33, mid + size * 0.35, size, MONO[400])))
+    if (color === t.busy) out.push(`<circle class="pulse" cx="${n(x + w - 14)}" cy="${n(mid)}" r="4.5" fill="${color}"/>`)
+    out.push(`<circle cx="${n(x + w - 14)}" cy="${n(mid)}" r="4.5" fill="${color}"/>`)
+    if (labels) out.push(paint(t.dim, text(state, x + w - 28, mid + size * 0.33, size - 1, SANS[400], { anchor: 'end' })))
+    return out
+  })
+}
+
 // ---------------------------------------------------------------- banner
 
 function banner(t) {
   const H = 400
   const leftW = 776
   const rx = INSET + leftW + GAP
-  const rw = W - INSET - rx
-  const half = (rw - GAP) / 2
-  const rowB = 96
-  const rowM = 96
-  const rowT = H - 2 * INSET - rowM - rowB - 2 * GAP
+  const half = (W - INSET - rx - GAP) / 2
+  const rowH = (H - 2 * INSET - GAP) / 2
 
   const me = { x: INSET, y: INSET, w: leftW, h: H - 2 * INSET }
   const left = me.x + 48
@@ -223,75 +273,42 @@ function banner(t) {
   // Two runs, so the word gap can be narrower than a full monospace cell.
   const first = text('Lukas', left - 4, 226, 100, MONO[700], { spacing: -0.03 })
   const last = text('Rahn', first.end + 34, 226, 100, MONO[700], { spacing: -0.03 })
-  const line1 = text('I build developer tools. Lately a terminal', left, 282, 26, MONO[400])
-  const line2 = text('that runs many sessions side by side.', left, 318, 26, MONO[400])
+  const line1 = text('I build desktop apps, plugins', left, 282, 26, MONO[400])
+  const line2 = text('and small everyday tools.', left, 318, 26, MONO[400])
 
-  // Manifold: an agent session at work.
-  const mf = { x: rx, y: INSET, w: rw, h: rowT }
-  const mx = mf.x + 22
-  const my = mf.y + HEADER + 30
-  const LH = 22
-  const tool = (verb, file, i) => [
-    paint(t.faint, text('›', mx, my + i * LH, 15, MONO[600])),
-    paint(t.text, text(verb, mx + 18, my + i * LH, 15, MONO[600])),
-    paint(t.dim, text(file, mx + 70, my + i * LH, 15, MONO[400])),
-  ]
-  const manifold = [
-    header(t, { ...mf, name: 'Manifold', label: 'agent · busy', dot: t.busy, pulse: true }),
-    ...tool('Read', 'src/panes/split.ts', 0),
-    ...tool('Edit', 'src/panes/split.ts', 1),
-    paint(t.add, text('+ const gap = theme.gap', mx + 18, my + 2 * LH, 15, MONO[400])),
-    paint(t.del, text('- const gap = 8', mx + 18, my + 3 * LH, 15, MONO[400])),
-    icon('check', mx - 2, my + 4 * LH - 13, 16, t.busy, 2),
-    paint(t.text, text('4,876 tests passed', mx + 18, my + 4 * LH, 15, MONO[400])),
+  // Four projects beside it, all the same size.
+  const cell = (col, row) => ({ x: rx + col * (half + GAP), y: INSET + row * (rowH + GAP), w: half, h: rowH })
+  const body = (c) => ({ x: c.x + 18, y: c.y + HEADER + 18, w: c.w - 36, h: c.h - HEADER - 36 })
+
+  const tk = cell(0, 0)
+  const tb = body(tk)
+  const trunkr = [
+    header(t, { ...tk, name: 'Trunkr', dot: t.accent }),
+    ...worktrees(t, tb.x - 6, tb.y - 2, tb.w + 12, (tb.h + 4) / 3, 15, false),
   ]
 
-  // claude-pulse: the status-line badge it draws.
-  const cp = { x: rx, y: INSET + rowT + GAP, w: rw, h: rowM }
-  const cy = cp.y + HEADER + (rowM - HEADER) / 2
-  const badge = text('EDITING', cp.x + 32, cy + 4.5, 13, MONO[700], { spacing: 0.08 })
-  const pulse = [
-    header(t, { ...cp, name: 'claude-pulse', label: 'status line', dot: t.accent }),
-    `<rect x="${n(cp.x + 20)}" y="${n(cy - 12)}" width="${n(badge.width + 24)}" height="24" rx="6" fill="${t.accent}"/>`,
-    paint(t.onAccent, badge),
-    paint(t.text, text('badge.js', badge.end + 26, cy + 5, 15, MONO[400])),
-  ]
+  const nl = cell(1, 0)
+  const nb = body(nl)
+  const notchlock = [header(t, { ...nl, name: 'NotchLock', dot: t.accent }), ...notch(t, nb.x, nb.y + 6, nb.w, nb.h - 6)]
 
   // TradeRepublicApi: a portfolio line.
-  const tr = { x: rx, y: H - INSET - rowB, w: half, h: rowB }
-  const pts = [0.62, 0.7, 0.55, 0.6, 0.42, 0.5, 0.38, 0.44, 0.3, 0.36, 0.2, 0.26, 0.12]
-  const cx0 = tr.x + 20
-  const cw = tr.w - 40
-  const ctop = tr.y + HEADER + 12
-  const ch = rowB - HEADER - 24
-  const P = pts.map((v, i) => [n(cx0 + (cw * i) / (pts.length - 1)), n(ctop + ch * v)])
+  const tr = cell(0, 1)
+  const cb = body(tr)
+  const pts = [0.72, 0.8, 0.62, 0.68, 0.46, 0.56, 0.4, 0.48, 0.3, 0.38, 0.18, 0.26, 0.08]
+  const P = pts.map((v, i) => [n(cb.x + (cb.w * i) / (pts.length - 1)), n(cb.y + cb.h * v)])
   const line = P.map(([x, y], i) => `${i ? 'L' : 'M'}${x},${y}`).join('')
   const trade = [
-    header(t, { ...tr, name: 'TradeRepublicApi', dot: t.faint }),
-    `<path d="${line}L${n(cx0 + cw)},${n(ctop + ch)}L${n(cx0)},${n(ctop + ch)}z" fill="url(#area)"/>`,
-    `<path d="${line}" fill="none" stroke="${t.accent}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`,
-    `<circle cx="${P.at(-1)[0]}" cy="${P.at(-1)[1]}" r="3.5" fill="${t.accent}"/>`,
+    header(t, { ...tr, name: 'TradeRepublicApi', dot: t.accent }),
+    `<path d="${line}L${n(cb.x + cb.w)},${n(cb.y + cb.h)}L${n(cb.x)},${n(cb.y + cb.h)}z" fill="url(#area)"/>`,
+    `<path d="${line}" fill="none" stroke="${t.accent}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`,
+    `<circle cx="${P.at(-1)[0]}" cy="${P.at(-1)[1]}" r="4" fill="${t.accent}"/>`,
   ]
 
-  // Streamdeck-Plugin: one countdown spread over four keys.
-  const sd = { x: rx + half + GAP, y: H - INSET - rowB, w: half, h: rowB }
-  const key = 32
-  const kgap = 8
-  const colon = 14
-  const keysW = 4 * key + 2 * kgap + colon + kgap
-  let kx = sd.x + (sd.w - keysW) / 2
-  const ky = sd.y + HEADER + (rowB - HEADER - key) / 2
-  const deck = [header(t, { ...sd, name: 'Streamdeck-Plugin', dot: t.faint })]
-  ;['0', '4', '5', '9'].forEach((digit, i) => {
-    deck.push(`<rect x="${n(kx)}" y="${n(ky)}" width="${key}" height="${key}" rx="7" fill="${t.well}" stroke="${t.border}"/>`)
-    deck.push(paint(t.text, text(digit, kx + key / 2, ky + key / 2 + 6, 17, MONO[600], { anchor: 'middle' })))
-    kx += key + kgap
-    if (i === 1) {
-      deck.push(`<circle cx="${n(kx + colon / 2 - kgap / 2)}" cy="${n(ky + 11)}" r="2" fill="${t.dim}"/>`)
-      deck.push(`<circle cx="${n(kx + colon / 2 - kgap / 2)}" cy="${n(ky + key - 11)}" r="2" fill="${t.dim}"/>`)
-      kx += colon
-    }
-  })
+  const sd = cell(1, 1)
+  const deck = [
+    header(t, { ...sd, name: 'Streamdeck-Plugin', dot: t.accent }),
+    ...countdown(t, sd.x + sd.w / 2, sd.y + HEADER + (sd.h - HEADER) / 2, 40),
+  ]
 
   const defs = `<defs>
 <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(${me.x + 120} ${me.y}) scale(620 360)"><stop offset="0" stop-color="${t.accent}" stop-opacity="${t.glow}"/><stop offset="1" stop-color="${t.accent}" stop-opacity="0"/></radialGradient>
@@ -301,7 +318,7 @@ function banner(t) {
   return svg(
     W,
     H,
-    'Lukas Rahn. I build developer tools. Lately a terminal that runs many sessions side by side.',
+    'Lukas Rahn. I build desktop apps, plugins and small everyday tools.',
     [
       defs,
       pane(t, { ...me, active: true, glow: 'glow' }, [
@@ -312,8 +329,8 @@ function banner(t) {
         paint(t.dim, line1, line2),
         `<rect class="caret" x="${n(line2.end + 10)}" y="${318 - 23}" width="14" height="29" rx="2" fill="${t.accent}"/>`,
       ]),
-      pane(t, mf, manifold),
-      pane(t, cp, pulse),
+      pane(t, tk, trunkr),
+      pane(t, nl, notchlock),
       pane(t, tr, trade),
       pane(t, sd, deck),
     ].join('\n'),
@@ -321,38 +338,25 @@ function banner(t) {
   )
 }
 
-// ---------------------------------------------------------------- stats
-
-const STATS = [
-  ['3', 'platforms: Windows, macOS, Linux'],
-  ['4,876', 'unit tests passing in 0.55.1'],
-  ['384', 'end-to-end tests on the real app'],
-  ['0', 'accounts needed, sync is optional'],
-]
-
-function stats(t) {
-  const w = (W - 2 * INSET - 3 * GAP) / 4
-  const pad = 28
-  const size = 19
-  const lh = 27
-  const wrapped = STATS.map(([, label]) => wrap(label, w - 2 * pad, size, SANS[400]))
-  const lines = Math.max(...wrapped.map((l) => l.length))
-  const H = 2 * INSET + 112 + (lines - 1) * lh + pad
-  const tiles = STATS.map(([num], i) => {
-    const x = INSET + i * (w + GAP)
-    const y = INSET
-    return pane(t, { x, y, w, h: H - 2 * INSET, header: false }, [
-      paint(t.text, text(num, x + pad - 2, y + 72, 50, MONO[700], { spacing: -0.02 })),
-      paint(t.dim, ...wrapped[i].map((l, j) => text(l, x + pad, y + 112 + j * lh, size, SANS[400]))),
-    ])
-  })
-  const title = STATS.map(([num, label]) => `${num}: ${label}`).join('. ')
-  return svg(W, H, `Manifold in numbers. ${title}.`, tiles.join('\n'))
-}
-
 // ---------------------------------------------------------------- project cards
 
 const CARDS = [
+  {
+    slug: 'trunkr',
+    name: 'Trunkr',
+    lang: 'Rust',
+    kind: 'Windows, macOS, Linux',
+    blurb: 'A desktop app for working with coding agents, git worktrees and terminals.',
+    preview: (t, x, y, w, h) => worktrees(t, x, y + 6, w, (h - 12) / 3, 16),
+  },
+  {
+    slug: 'notchlock',
+    name: 'NotchLock',
+    lang: 'Swift',
+    kind: 'macOS',
+    blurb: 'Locks keyboard, mouse and gestures from the notch. Good against cats.',
+    preview: (t, x, y, w, h) => notch(t, x, y + 12, w, h - 12),
+  },
   {
     slug: 'claude-pulse',
     name: 'claude-pulse',
@@ -409,31 +413,42 @@ const CARDS = [
     kind: 'Windows',
     blurb:
       'One countdown across several keys, then shutdown, restart or sleep.',
+    preview: (t, x, y, w, h) => countdown(t, x + w / 2, y + h / 2, 62),
+  },
+  {
+    slug: 'homebridge-homematicip',
+    name: 'homebridge-homematicip',
+    lang: 'TypeScript',
+    kind: 'contributor',
+    blurb: 'Brings Homematic IP devices into Apple Home. I add features and fixes.',
     preview(t, x, y, w, h) {
-      const key = 62
-      const kgap = 12
-      const colon = 18
-      const total = 4 * key + 3 * kgap + colon
-      let kx = x + (w - total) / 2
-      const ky = y + (h - key) / 2
-      const out = []
-      ;['0', '4', '5', '9'].forEach((digit, i) => {
-        out.push(`<rect x="${n(kx)}" y="${n(ky)}" width="${key}" height="${key}" rx="12" fill="${t.well}" stroke="${t.border}"/>`)
-        out.push(paint(t.text, text(digit, kx + key / 2, ky + key / 2 + 12, 34, MONO[600], { anchor: 'middle' })))
-        kx += key + kgap
-        if (i === 1) {
-          const cx = kx - kgap / 2 + colon / 2
-          out.push(`<circle cx="${n(cx)}" cy="${n(ky + 21)}" r="3" fill="${t.dim}"/>`)
-          out.push(`<circle cx="${n(cx)}" cy="${n(ky + key - 21)}" r="3" fill="${t.dim}"/>`)
-          kx += colon
-        }
-      })
-      return out
+      // Three tiles of a home: heating, a lamp that is on, a closed door.
+      const gap = 12
+      const tw = (w - 2 * gap) / 3
+      const th = h - 28
+      const top = y + 14
+      const mid = top + 34
+      const tile = (i, on) =>
+        `<rect x="${n(x + i * (tw + gap))}" y="${n(top)}" width="${n(tw)}" height="${n(th)}" rx="12" fill="${on ? t.accent : t.well}" stroke="${on ? t.accent : t.border}"/>`
+      const cx = (i) => x + i * (tw + gap) + tw / 2
+      const label = (i, str, color) => paint(color, text(str, cx(i), top + th - 14, 15, SANS[500], { anchor: 'middle' }))
+      const lamp = `<path d="M${n(cx(1) - 5)},${n(mid + 12)}h10M${n(cx(1) - 4)},${n(mid + 6)}c0,-4 -6,-6 -6,-13a10,10 0 0 1 20,0c0,7 -6,9 -6,13z" fill="none" stroke="${t.onAccent}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
+      return [
+        tile(0, false),
+        paint(t.text, text('21.5°', cx(0), mid + 7, 24, MONO[600], { anchor: 'middle' })),
+        label(0, 'Heating', t.dim),
+        tile(1, true),
+        lamp,
+        label(1, 'Lamp', t.onAccent),
+        tile(2, false),
+        icon('lock', cx(2) - 13, mid - 15, 26, t.accent, 2),
+        label(2, 'Door', t.dim),
+      ]
     },
   },
 ]
 
-// The three cards sit side by side as separate images. Each image is a third of the
+// Three cards sit side by side in a row, as separate images. Each image is a third of the
 // canvas, and each card is placed inside its third so that, put next to each other, the
 // cards line up with the edges and gaps of the full-width images.
 function cards(t) {
@@ -447,7 +462,8 @@ function cards(t) {
   const lines = Math.max(...wrapped.map((l) => l.length))
   const H = 2 * INSET + HEADER + preview + 18 + lines * lh + 62
   return CARDS.map((c, i) => {
-    const x = INSET + i * (cw + GAP) - i * slot
+    const col = i % 3
+    const x = INSET + col * (cw + GAP) - col * slot
     const y = INSET
     const h = H - 2 * INSET
     const by = y + HEADER + preview + 18 + size
@@ -462,7 +478,7 @@ function cards(t) {
       `<circle cx="${n(x + pad + 6)}" cy="${n(fy - 5.5)}" r="6" fill="${LANG[c.lang]}"/>`,
       paint(t.dim, meta),
     ])
-    return { slug: c.slug, svg: svg(slot, H, `${c.name}: ${c.blurb}`, defs + '\n' + body) }
+    return { slug: c.slug, svg: svg(slot, H, `${c.name}: ${c.blurb}`, defs + '\n' + body, { style: true }) }
   })
 }
 
@@ -521,9 +537,8 @@ function network(t) {
 // ---------------------------------------------------------------- toolbox
 
 const TOOLBOX = [
-  ['DESKTOP', ['TypeScript', 'Electron', 'xterm.js', 'Node.js']],
-  ['TESTING AND RELEASE', ['Vitest', 'Playwright', 'GitHub Actions', 'Docker']],
-  ['ALSO', ['Python', 'C#']],
+  ['LANGUAGES', ['TypeScript', 'JavaScript', 'Rust', 'Python', 'Swift', 'C#']],
+  ['TOOLS', ['Node.js', 'Playwright', 'GitHub Actions', 'Docker']],
 ]
 
 function toolbox(t) {
@@ -552,26 +567,22 @@ function toolbox(t) {
 // ---------------------------------------------------------------- buttons
 
 const BUTTONS = [
-  { slug: 'download', label: 'Download Manifold', icon: 'download', primary: true },
-  { slug: 'releases', label: 'Releases', icon: 'tag' },
-  { slug: 'discord', label: 'Discord', icon: 'chat' },
   { slug: 'linkedin', label: 'LinkedIn', icon: 'external' },
   { slug: 'email', label: 'lukas@rahn.email', icon: 'mail' },
 ]
 
-function button(t, { label, icon: name, primary }) {
+function button(t, { label, icon: name }) {
   const h = 40
   const run = text(label, 42, 25.5, 15, SANS[600])
   const w = run.end + 18
-  const fg = primary ? t.onAccent : t.text
   return svg(
     w,
     h,
     label,
     [
-      `<rect x=".5" y=".5" width="${n(w - 1)}" height="${h - 1}" rx="10" fill="${primary ? t.accent : t.pane}" stroke="${primary ? t.accent : t.border}"/>`,
-      icon(name, 16, 12, 16, primary ? t.onAccent : t.dim),
-      paint(fg, run),
+      `<rect x=".5" y=".5" width="${n(w - 1)}" height="${h - 1}" rx="10" fill="${t.pane}" stroke="${t.border}"/>`,
+      icon(name, 16, 12, 16, t.dim),
+      paint(t.text, run),
     ].join('\n'),
   )
 }
@@ -581,7 +592,6 @@ function button(t, { label, icon: name, primary }) {
 const files = []
 for (const [theme, t] of Object.entries(THEMES)) {
   files.push([`banner-${theme}.svg`, banner(t)])
-  files.push([`stats-${theme}.svg`, stats(t)])
   for (const c of cards(t)) files.push([`card-${c.slug}-${theme}.svg`, c.svg])
   files.push([`network-${theme}.svg`, network(t)])
   files.push([`toolbox-${theme}.svg`, toolbox(t)])
